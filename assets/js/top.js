@@ -62,7 +62,7 @@ let fullDestinations = []; // the 202-item canonical catalog
 let detailDestinations = []; // directly discoverable subordinate places
 const CHILD_SLUGS = new Set(['hong-kong','macau']);
 // Region destinations come from the published Region JSON index, not a UK-only list.
-const regionDetailPromise = fetch('data/top-scene-index.json?v=20261109-scene-view-1')
+const regionDetailPromise = fetch('data/top-region-index.json')
   .then(response=>{if(!response.ok)throw Error('Region index unavailable');return response.json();})
   .then(({regionHeroes=[]})=>regionHeroes.map(data=>({
     slug:data.slug,nameJa:data.nameJa,nameEn:data.nameEn,iso2:data.iso2,
@@ -144,6 +144,15 @@ const themeTaxonomyPromise=fetch('data/theme-taxonomy.json')
   })
   .catch(()=>{});
 
+// Smaller copies of each montage (scripts/build_hero_variants.py); the original is the largest candidate.
+const HERO_SIZES='(max-width: 1050px) 100vw, 58vw';
+const HERO_WIDTHS=[640,960,1280];
+function heroSrcset(image){
+  const match=/^(.*\/)(top-[a-z-]+)\.webp(\?.*)?$/.exec(image);
+  if(!match)return '';
+  const [,dir,name,query='']=match;
+  return [...HERO_WIDTHS.map((w)=>`${dir}sizes/${name}-${w}.webp${query} ${w}w`),`${image} 1672w`].join(', ');
+}
 heroSources=heroFiles;
 {
   const controls=document.querySelector('.hero-controls');
@@ -170,7 +179,11 @@ function setHero(index,animate=true){
     if(token!==heroTransitionId) return;
     const picture=heroCollage.querySelector('.hero-collage__image');
     const label=heroCollage.querySelector('.hero-collage__region');
-    if(picture && picture.getAttribute('src')!==region.image) picture.src=region.image;
+    if(picture && picture.getAttribute('src')!==region.image){
+      picture.sizes=HERO_SIZES;
+      picture.srcset=heroSrcset(region.image);
+      picture.src=region.image;
+    }
     if(label) label.textContent=region.labelEn;
     heroIndex=nextIndex;
     heroCollage.dataset.region=region.id;
@@ -185,6 +198,8 @@ function setHero(index,animate=true){
   if(!animate || region.id===heroCollage.dataset.region){render();return;}
   const preload=new Image();
   preload.decoding='async';
+  preload.sizes=HERO_SIZES;
+  preload.srcset=heroSrcset(region.image);
   preload.src=region.image;
   const ready=preload.decode?preload.decode():new Promise((resolve,reject)=>{
     if(preload.complete){preload.naturalWidth?resolve():reject(new Error('Image unavailable'));return;}
@@ -203,6 +218,13 @@ function setHero(index,animate=true){
 function startHeroRotation(){
   window.clearInterval(heroTimer);
   if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  // Data Saver: keep the first visual; the arrows and dots still switch it.
+  if(navigator.connection&&navigator.connection.saveData) return;
+  // Let the first view finish loading before the next montage is fetched.
+  if(document.readyState!=='complete'){
+    window.addEventListener('load',startHeroRotation,{once:true});
+    return;
+  }
   heroTimer=window.setInterval(()=>setHero(heroIndex+1),5000);
 }
 heroButtons.forEach((button)=>button.addEventListener('click',()=>{setHero(Number(button.dataset.hero));startHeroRotation();}));
@@ -437,6 +459,14 @@ const countryArtObserver='IntersectionObserver' in window
 const railArtObserver=countryArtObserver&&rail
   ? new IntersectionObserver(revealCountryArt,{root:rail,rootMargin:'0px 350px'})
   : null;
+// Cards and Hero tiles use the 480px copies from scripts/build_card_thumbs.py, not the
+// full-size Hero (about 380 KB each). The Hero's version query is kept for cache busting.
+function cardThumb(item){
+  if(!item?.image)return '';
+  if(!item.slug)return item.image;
+  const query=item.image.includes('?')?item.image.slice(item.image.indexOf('?')):'';
+  return `assets/images/top/cards/${item.slug}.webp${query}`;
+}
 function setCountryArtImage(art,image,inRail=false){
   if(!image)return;
   art.classList.add('has-image');
@@ -454,7 +484,7 @@ function createCard(country,index,compact=false){
   const art=document.createElement('div');art.className='country-card__art';art.style.setProperty('--hue',String(hueFor(country,index)));
   // Every card uses the Country's own approved hero image. (Six cards used to crop a shared
   // six-panel collage; the hero art has since changed, which left them blank or mis-cropped.)
-  setCountryArtImage(art,country.image,!compact);
+  setCountryArtImage(art,cardThumb(country),!compact);
   const flag=document.createElement('span');
   flag.className='country-card__flag';flag.setAttribute('aria-hidden','true');
   if(country.flagAsset){
@@ -1325,7 +1355,7 @@ function renderScenes(){
         tile.setAttribute('role','listitem');
         tile.setAttribute('aria-label',`${row.name}（${row.country.nameJa}）のページを見る`);
         const img=document.createElement('img');
-        img.src=row.isHero?row.image:`assets/images/top/scenes/${row.slug}/${row.id}.webp`;
+        img.src=row.isHero?cardThumb(row):`assets/images/top/scenes/${row.slug}/${row.id}.webp`;
         img.alt='';
         img.width=480;img.height=320;
         img.loading='lazy';img.decoding='async';

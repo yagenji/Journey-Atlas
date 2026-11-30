@@ -32,6 +32,7 @@ RUNTIME_DATA_FILES = [
     "top-search-index.json",
     "top-season-index.json",
     "top-scene-index.json",
+    "top-region-index.json",
     "map-data-sources.json",
     "scene-origins.json",
     "geo-facts.json",
@@ -398,6 +399,9 @@ def write_cloudflare_headers() -> None:
   Cache-Control: public, max-age=86400
 
 /assets/og/*
+  Cache-Control: public, max-age=86400
+
+/assets/images/top/*
   Cache-Control: public, max-age=86400
 
 /assets/images/:country/approved/*
