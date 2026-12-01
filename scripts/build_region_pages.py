@@ -691,8 +691,11 @@ def render_region(data: dict, *, site_url: str, version: str) -> tuple[str, str,
         + '</div></div>'
         '<div class="taste-grid">')
     for item in data['taste']['items']:
+        # 800px copy from scripts/build_taste_thumbs.py when it exists.
+        thumb = 'assets/images/top/taste/' + item['image'].removeprefix('assets/images/')
+        taste_image = thumb if (ROOT / thumb).is_file() else item['image']
         result.append('<article class="taste-card region-taste"><div class="taste-card__image media-slot">'
-            + render_image(item['image'], f'{item["name"]}の料理イメージ', version)
+            + render_image(taste_image, f'{item["name"]}の料理イメージ', version)
             .replace('<img ', '<img class="taste-card__img" ', 1)
             + '</div><div class="taste-card__copy">'
             f'<h3>{esc(item["name"])}</h3><small>{esc(item["nameLocal"])}</small>'

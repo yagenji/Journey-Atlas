@@ -671,11 +671,20 @@ function renderTaste(fragment, data = {}) {
         image.classList.add('taste-card__img--source-4x3');
       }
     }, { once: true });
+    const original = new URL(item.image, document.baseURI).href;
+    // 800px copy from scripts/build_taste_thumbs.py; fall back to the approved image.
+    const thumb = /^assets\/images\/[^?]+\/approved\/[^?]+\.webp(\?.*)?$/.test(item.image)
+      ? new URL(item.image.replace(/^assets\/images\//, 'assets/images/top/taste/'), document.baseURI).href
+      : '';
     image.addEventListener('error', () => {
+      if (thumb && image.src === thumb) {
+        image.src = original;
+        return;
+      }
       article.classList.add('taste-card--image-error');
-    }, { once: true });
+    });
     if (!item.image.endsWith('.parts.json') && !item.image.endsWith('.b64')) {
-      image.src = new URL(item.image, document.baseURI).href;
+      image.src = thumb || original;
     } else {
       resolveImageSource(item.image)
         .then((resolvedSource) => {

@@ -89,3 +89,13 @@ The gallery uses 480×320 thumbnails in `assets/images/top/scenes/{slug}/{scene-
 When a Scene image is added or replaced, run `python3 scripts/build_scene_thumbs.py` and commit
 the changed thumbnails and `manifest.json`. CI runs `--check` and fails if any are missing or stale;
 `data/top-scene-index.json` is generated on every build and lists only Scenes that have a thumbnail.
+
+## Smaller image copies (cards, Hero montages, TASTE OF)
+
+Like the Scene thumbnails, these copies are committed and checked by CI with `--check`.
+Rerun the script and commit its output when the source images change:
+
+- `python3 scripts/build_card_thumbs.py`: a Country/Region Hero image or a テーマから探す photo
+  changes (top-page cards, Hero tiles, page-turn and similar-scenery cards).
+- `python3 scripts/build_hero_variants.py`: a top-page regional Hero montage changes.
+- `python3 scripts/build_taste_thumbs.py`: a TASTE OF food image is added or replaced.
