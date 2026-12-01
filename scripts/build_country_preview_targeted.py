@@ -293,6 +293,9 @@ def package_runtime_data(slugs: list[str]) -> set[str]:
             if scene_dir.is_dir():
                 copy_tree(scene_dir, DIST / "assets" / "images" / "top" / "scenes" / slug)
 
+    # Hero thumbnails used by the page-turn and similar-scenery cards (scripts/build_card_thumbs.py).
+    copy_tree(ROOT / "assets" / "images" / "top" / "cards", DIST / "assets" / "images" / "top" / "cards")
+
     for slug in slugs:
         source = COUNTRY_DIR / f"{slug}.json"
         payload = json.loads(source.read_text(encoding="utf-8"))

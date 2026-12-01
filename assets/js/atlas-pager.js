@@ -8,10 +8,16 @@
   const slug=regionPath?regionPath[2]:(document.documentElement.dataset.country||new URLSearchParams(location.search).get('country'));
   if(!slug||!/^[a-z0-9-]+$/.test(slug))return;
   if(!window.JourneyAtlasOrder)return;
+  // Small 480px copy of a Hero image (scripts/build_card_thumbs.py), keeping its version query.
+  const cardThumb=(slug,image)=>{
+    if(!slug||!image)return image;
+    const q=image.indexOf('?');
+    return `assets/images/top/cards/${slug}.webp${q<0?'':image.slice(q)}`;
+  };
   const json=(url)=>fetch(url).then((response)=>{if(!response.ok)throw new Error(url);return response.json();});
   // Every detail region with its parent: regionHeroes (data/regions) plus the registry's
   // own detail pages (Hong Kong, Macau under China).
-  const loadDetails=()=>Promise.all([json('data/top-scene-index.json'),json('data/atlas-destinations.json')]).then(([index,registry])=>{
+  const loadDetails=()=>Promise.all([json('data/top-region-index.json'),json('data/atlas-destinations.json')]).then(([index,registry])=>{
     const own=new Set(registry.detailRegionSlugs||['hong-kong','macau']);
     return [
       ...(index.regionHeroes||[]).filter((item)=>item.parentSlug&&item.href),
@@ -80,7 +86,7 @@
     const art=el('span','atlas-pager__art');
     if(page.image){
       const img=el('img');
-      img.src=page.image;img.alt='';img.loading='lazy';img.decoding='async';
+      img.src=cardThumb(page.slug,page.image);img.alt='';img.loading='lazy';img.decoding='async';
       art.append(img);
     }
     const body=el('span','atlas-pager__body');
