@@ -239,7 +239,7 @@
   // The published Region index is the source of truth for the detail denominator.
   // Keep the subtotals visible even if this optional request fails.
   const regionsReady = window.JourneyAtlasRegionsPromise ||
-    fetchJSON('data/top-scene-index.json').then(data => data.regionHeroes || []);
+    fetchJSON('data/top-region-index.json').then(data => data.regionHeroes || []);
   regionsReady.then(regions => {
     if (Array.isArray(regions) && regions.length) {
       publishedRegionCount = regions.length;

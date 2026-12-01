@@ -793,6 +793,12 @@ def build_top_scene_index() -> None:
     (ROOT / "data/top-scene-index.json").write_text(
         json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8"
     )
+    # Small Region-only index for the top/About/FAQ pages, which need just the
+    # published Region list on first load, not the whole Scene index.
+    (ROOT / "data/top-region-index.json").write_text(
+        json.dumps({"version": 1, "regionHeroes": region_heroes}, ensure_ascii=False, separators=(",", ":")) + "\n",
+        encoding="utf-8",
+    )
 
 
 def main() -> int:

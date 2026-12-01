@@ -280,6 +280,7 @@ def package_runtime_data(slugs: list[str]) -> set[str]:
         scene_index[key] = {slug: value for slug, value in scene_index.get(key, {}).items() if slug in slugs}
     scene_index["regionHeroes"] = [row for row in scene_index.get("regionHeroes", []) if row.get("parentSlug") in slugs]
     write_json(scene_index, DIST / "data" / "top-scene-index.json")
+    write_json({"version": 1, "regionHeroes": scene_index["regionHeroes"]}, DIST / "data" / "top-region-index.json")
     for slug, rows in scene_index["countries"].items():
         if slug in support:
             for scene_id, *_ in rows:

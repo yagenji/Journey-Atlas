@@ -15,7 +15,7 @@
   });
   Promise.all([
     getJson('data/atlas-destinations.json'),
-    getJson('data/top-scene-index.json')
+    getJson('data/top-region-index.json')
   ]).then(([catalog, sceneIndex]) => {
     if (!Array.isArray(catalog.destinations) || !Array.isArray(sceneIndex.regionHeroes)) return;
     const base = catalog.destinations.filter(item => !children.has(item.slug) && item.atlasPublished);
