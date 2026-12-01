@@ -49,6 +49,13 @@
     return entries;
   }
 
+  // Small 480px copy of a Hero image (scripts/build_card_thumbs.py), keeping its version query.
+  const cardThumb=(slug,image)=>{
+    if(!slug||!image)return image;
+    const q=image.indexOf('?');
+    return `assets/images/top/cards/${slug}.webp${q<0?'':image.slice(q)}`;
+  };
+
   function buildPool(index, registry, regionByIso) {
     const destinations = new Map(registry.filter(item => item.atlasPublished && item.href).map(item => [item.slug, item]));
     const pool = [];
@@ -69,13 +76,13 @@
       pool.push({
         slug, family: FAMILY[slug] || slug, name: index.heroes[slug], types, place,
         latitude: latitude(index.heroLatitudes?.[slug]),
-        region: regionByIso.get(place.iso2), image: place.image, href: `${place.href}#hero-caption`
+        region: regionByIso.get(place.iso2), image: cardThumb(slug, place.image), href: `${place.href}#hero-caption`
       });
     });
     (index.regionHeroes || []).forEach(region => region.sceneTypes?.length && pool.push({
       slug: region.slug, family: region.parentSlug, name: region.heroName, types: region.sceneTypes,
       place: region, region: region.regionId, latitude: latitude(region.latitude),
-      image: region.image, href: `${region.href}#hero-caption`
+      image: cardThumb(region.slug, region.image), href: `${region.href}#hero-caption`
     }));
     return pool;
   }
