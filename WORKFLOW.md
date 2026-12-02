@@ -99,3 +99,6 @@ Rerun the script and commit its output when the source images change:
   changes (top-page cards, Hero tiles, page-turn and similar-scenery cards).
 - `python3 scripts/build_hero_variants.py`: a top-page regional Hero montage changes.
 - `python3 scripts/build_taste_thumbs.py`: a TASTE OF food image is added or replaced.
+- `python3 scripts/build_mobile_scenes.py`: a Country/Region Hero or 景色8選 image is added or
+  replaced (phones load these 1024px copies; tablets, desktops and the full-screen view keep
+  the original).

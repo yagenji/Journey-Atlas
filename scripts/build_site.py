@@ -420,11 +420,19 @@ def generate_country_page(destination: dict, *, published: bool) -> str:
     if isinstance(hero_image, str) and hero_image and not hero_image.endswith((".parts.json", ".b64")):
         preload_href = html.escape(urljoin(SITE_URL, versioned_hero_image), quote=True)
         preload_type = ' type="image/webp"' if hero_image.lower().endswith(".webp") else ""
-        page = set_tag(
-            page,
-            '  <base href="../../">',
-            f'  <base href="../../">\n  <link rel="preload" as="image" href="{preload_href}" fetchpriority="high"{preload_type}>',
-        )
+        preloads = f'  <link rel="preload" as="image" href="{preload_href}" fetchpriority="high"{preload_type}>'
+        # Phones load the 1024px copy from scripts/build_mobile_scenes.py (see app.js phoneImage).
+        phone_hero = "assets/images/top/mobile/" + hero_image.removeprefix("assets/images/")
+        if hero_image.startswith("assets/images/") and (ROOT / phone_hero).is_file():
+            query = versioned_hero_image[len(hero_image):] if versioned_hero_image.startswith(hero_image) else ""
+            phone_href = html.escape(urljoin(SITE_URL, phone_hero + query), quote=True)
+            preloads = (
+                f'  <link rel="preload" as="image" href="{preload_href}" media="(min-width: 761px)" fetchpriority="high"{preload_type}>\n'
+                f'  <link rel="preload" as="image" href="{phone_href}" media="(max-width: 760px)" fetchpriority="high"{preload_type}>'
+            )
+        # After the viewport meta, so the preload scanner evaluates media= at the phone width.
+        viewport = '  <meta name="viewport" content="width=device-width, initial-scale=1">'
+        page = set_tag(page, viewport, f'{viewport}\n{preloads}')
     page = set_tag(page, '<title>JOURNEY ATLAS — Country</title>', f'<title>{html.escape(title)}</title>')
     page = inject_country_themes(page, slug)
     page = set_tag(page, 'content="景色と地図から、次の旅先に出会う。JOURNEY ATLASの国ページ。"', f'content="{html.escape(description, quote=True)}"')
