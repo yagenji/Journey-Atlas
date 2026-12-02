@@ -329,10 +329,11 @@ def package_target_images(refs: set[str]) -> None:
             destination.write_bytes(payload)
             continue
         copy_file(ROOT / relative, DIST / relative)
-        # TASTE OF cards load an 800px copy (scripts/build_taste_thumbs.py).
-        thumb = "assets/images/top/taste/" + relative.removeprefix("assets/images/")
-        if (ROOT / thumb).is_file():
-            copy_file(ROOT / thumb, DIST / thumb)
+        # TASTE OF cards and phone-size Hero / Scene copies (build_taste_thumbs.py, build_mobile_scenes.py).
+        for copy_root in ("assets/images/top/taste/", "assets/images/top/mobile/"):
+            thumb = copy_root + relative.removeprefix("assets/images/")
+            if (ROOT / thumb).is_file():
+                copy_file(ROOT / thumb, DIST / thumb)
 
 
 def write_preview_metadata(slugs: list[str]) -> None:

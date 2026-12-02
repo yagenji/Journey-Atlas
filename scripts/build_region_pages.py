@@ -65,11 +65,23 @@ def approved_image(value: str, version: str) -> str:
     return f'{esc(value)}?v={esc(version)}'
 
 
-def render_image(path: str, alt: str, version: str, *, eager: bool = False) -> str:
+def phone_image(path: str) -> str:
+    """The 1024px phone copy (scripts/build_mobile_scenes.py) when it exists, else the original."""
+    phone_path = 'assets/images/top/mobile/' + path.removeprefix('assets/images/')
+    return phone_path if path.startswith('assets/images/') and (ROOT / phone_path).is_file() else path
+
+
+def render_image(path: str, alt: str, version: str, *, eager: bool = False, phone: bool = False) -> str:
     loading = 'eager' if eager else 'lazy'
     priority = ' fetchpriority="high"' if eager else ' fetchpriority="low"'
-    return (f'<img src="{approved_image(path, version)}" alt="{esc(alt)}" '
-            f'loading="{loading}" decoding="async"{priority}>')
+    img = (f'<img src="{approved_image(path, version)}" alt="{esc(alt)}" '
+           f'loading="{loading}" decoding="async"{priority}>')
+    # Phones get the 1024px copy from scripts/build_mobile_scenes.py when it exists.
+    phone_path = phone_image(path)
+    if phone and phone_path != path:
+        return (f'<picture><source media="(max-width: 760px)" srcset="{approved_image(phone_path, version)}">'
+                f'{img}</picture>')
+    return img
 
 
 def icon(name: str) -> str:
@@ -543,7 +555,7 @@ def render_region(data: dict, *, site_url: str, version: str) -> tuple[str, str,
     result.append('<section class="hero" aria-labelledby="region-title">'
         '<div class="hero-art media-slot has-image" role="img" '
         f'aria-label="表紙の景色：{esc(hero["name"])}">'
-        + render_image(hero['image'], f'{hero["name"]}を描いた景観イメージ', version, eager=True)
+        + render_image(hero['image'], f'{hero["name"]}を描いた景観イメージ', version, eager=True, phone=True)
         + '</div><div class="hero-copy page-shell">'
         f'<p class="region">{esc(data["region"])}</p>'
         f'<h1 id="region-title" class="{title_classes}">{esc(data["nameEn"])}</h1>'
@@ -661,7 +673,7 @@ def render_region(data: dict, *, site_url: str, version: str) -> tuple[str, str,
             f'aria-label="{number} {esc(scene["name"])}を選択">'
             '<div class="scene-image media-slot" role="img" '
             f'aria-label="景色 {number}：{esc(scene["name"])}">'
-            + render_image(scene['image'], f'{scene["name"]}の景観イメージ', version)
+            + render_image(scene['image'], f'{scene["name"]}の景観イメージ', version, phone=True)
             + f'<b aria-hidden="true">{number}</b></div>'
             f'<div class="scene-copy"><strong>{number}</strong><div>'
             f'<h3>{esc(scene["name"])}</h3><small>{esc(scene["nameLocal"])}</small>'
@@ -898,6 +910,7 @@ def render_region(data: dict, *, site_url: str, version: str) -> tuple[str, str,
         '{{CANONICAL}}': esc(canonical),
         '{{TITLE}}': esc(title),
         '{{OG_IMAGE}}': esc(urljoin(site_url, f'{hero["image"]}?v={version}')),
+        '{{HERO_PHONE_IMAGE}}': esc(urljoin(site_url, f'{phone_image(hero["image"])}?v={version}')),
         '{{ASSET_VERSION}}': esc(region_asset_version()),
         '{{CONTENT}}': '\n'.join(result),
     }

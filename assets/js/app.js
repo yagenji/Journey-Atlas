@@ -4,7 +4,7 @@ const embeddedSlug = document.documentElement.dataset.country;
 const querySlug = new URLSearchParams(window.location.search).get('country');
 const slug = embeddedSlug || querySlug || 'iceland';
 const safeSlug = /^[a-z0-9-]+$/.test(slug) ? slug : 'iceland';
-const DATA_VERSION = '20260828-estonia-review';
+const DATA_VERSION = '6259b70cff88f1d6';
 const ICON_SPRITE = 'assets/icons/atlas-icons.svg';
 const SITE_ORIGIN = 'https://atlas.yagenji.com/';
 const LENS_RSS_URL = 'https://journey.yagenji.com/rss.xml';
@@ -349,14 +349,37 @@ function renderMapBase(fragment, mapData, slug) {
   renderMapCredits(fragment, slug);
 }
 
+// Phones get the 1024px copy from scripts/build_mobile_scenes.py; tablets and
+// desktops keep the approved original.
+const phoneImageQuery = window.matchMedia ? window.matchMedia('(max-width: 760px)') : null;
+
+function phoneImage(image) {
+  if (!phoneImageQuery?.matches) return '';
+  return /^assets\/images\/[^?]+\/approved\/[^?]+\.webp(\?.*)?$/.test(image)
+    ? image.replace(/^assets\/images\//, 'assets/images/top/mobile/')
+    : '';
+}
+
+function showBackground(element, source) {
+  element.style.backgroundImage = `url("${source}")`;
+  element.classList.add('has-image');
+  element.querySelectorAll('.art-placeholder, .scene-placeholder').forEach((placeholder) => { placeholder.hidden = true; });
+}
+
 function applyBackground(element, image) {
-  resolveImageSource(image)
-    .then((resolvedSource) => {
-      element.style.backgroundImage = `url("${resolvedSource}")`;
-      element.classList.add('has-image');
-      element.querySelectorAll('.art-placeholder, .scene-placeholder').forEach((placeholder) => { placeholder.hidden = true; });
-    })
+  const showOriginal = () => resolveImageSource(image)
+    .then((resolvedSource) => showBackground(element, resolvedSource))
     .catch(() => {});
+  const phone = phoneImage(image);
+  if (!phone) {
+    showOriginal();
+    return;
+  }
+  const probe = new Image();
+  probe.decoding = 'async';
+  probe.onload = () => showBackground(element, phone);
+  probe.onerror = showOriginal;
+  probe.src = phone;
 }
 
 function setBackground(element, image, options = {}) {
